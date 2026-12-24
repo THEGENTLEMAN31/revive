@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Modèles téléchargés (reproductibles via scripts/fetch_models.py)
+models/
+
+# Sorties de traitement
+out/
+*.raw.mp4
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
