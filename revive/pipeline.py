@@ -11,7 +11,7 @@ import torch
 from tqdm import tqdm
 
 from .compare import write_photo_html, write_video_html
-from .faces import FaceEnhancer
+from .faces import CodeFormerEnhancer, FaceEnhancer
 from .models import Colorizer, Interpolator, Upscaler, model_ready, pick_device
 from .temporal import Stabilizer
 
@@ -33,6 +33,8 @@ class Options:
     max_frames: int | None = None
     tile: int = 256
     face_detail: float = 0.8
+    face_model: str = "codeformer"
+    fidelity: float = 0.8
 
 
 def is_gray(bgr: np.ndarray) -> bool:
@@ -60,11 +62,16 @@ class Restorer:
             self._up = Upscaler(kind, self.device, tile=self.opt.tile)
         return self._up
 
-    def enhancer(self) -> FaceEnhancer:
+    def enhancer(self):
         if self._face is None:
-            self._face = FaceEnhancer(self.device, self.opt.strength)
             from .config import MODELS_DIR
-            self._face.load(str(MODELS_DIR / "GFPGANv1.4.pth"))
+            if self.opt.face_model == "codeformer":
+                self._face = CodeFormerEnhancer(self.device, self.opt.strength,
+                                                self.opt.fidelity)
+                self._face.load(str(MODELS_DIR / "codeformer.pth"))
+            else:
+                self._face = FaceEnhancer(self.device, self.opt.strength)
+                self._face.load(str(MODELS_DIR / "GFPGANv1.4.pth"))
         return self._face
 
     def colorizer(self) -> Colorizer:

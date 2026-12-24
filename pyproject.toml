@@ -15,4 +15,5 @@ revive = "revive.cli:main"
 [tool.setuptools]
 packages = ["revive", "revive.vendor", "revive.vendor.esrgan",
             "revive.vendor.gfpgan", "revive.vendor.ddcolor",
-            "revive.vendor.ddcolor.arch", "revive.vendor.rife"]
+            "revive.vendor.ddcolor.arch", "revive.vendor.rife",
+            "revive.vendor.codeformer"]

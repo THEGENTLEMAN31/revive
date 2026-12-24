@@ -32,7 +32,8 @@ Modules :
 |---|---|---|---|---|
 | RealESRGAN_x2plus | upscale ×2 (best) | BSD-3-Clause | 64 Mo | 157 ms / 256² |
 | realesr-general-x4v3 | upscale ×4 (fast) | BSD-3-Clause | 4,7 Mo | 40 ms / 256² |
-| GFPGAN v1.4 (arch clean) | visage | Apache-2.0 | 333 Mo | 112 ms / 512² |
+| CodeFormer (défaut) | visage | S-Lab 1.0 (non commercial) | 360 Mo | 210 ms / 512² |
+| GFPGAN v1.4 (arch clean) | visage (option) | Apache-2.0 | 333 Mo | 112 ms / 512² |
 | DDColor paper (large, défaut) | colorisation | Apache-2.0 | 870 Mo | 260 ms / 512² |
 | DDColor paper-tiny (repli) | colorisation | Apache-2.0 | 211 Mo | 580 ms / 512² |
 | Practical-RIFE (flownet) | interpolation ×2 | MIT | 24 Mo | 15 ms / 512² |
@@ -117,11 +118,14 @@ Protocole (`python -m revive.bench` / `revive bench`) :
 
 - gain PSNR moyen : **+1,05 dB** ; gain SSIM moyen **+0,028** ;
   LPIPS divisé par ~2,5 à ~3,2.
-- **Visage** (dégradation ×4, SR seul vs SR+GFPGAN, force 0,6 + détail 0,8) :
-  PSNR 23,88 → 23,90 ; SSIM 0,736 → 0,736 ; LPIPS 0,418 → **0,393**.
-  Sans réinjection de détail, GFPGAN lisse la peau (rides, pores, boutons) ;
-  `--face-detail` réinjecte les hautes fréquences du crop d'origine (défaut 0,8)
-  et `--face-strength` dose le collage (défaut 0,6) pour préserver l'identité.
+- **Visage** (dégradation ×4, SR seul vs SR+CodeFormer, force 0,6, détail 0,8,
+  fidélité 0,8) : PSNR 23,88 → 23,89 ; SSIM 0,736 → 0,736 ; LPIPS 0,418 → **0,401**.
+  *État de l'art (2025-2026)* : la NTIRE 2025 sur la restauration de visage
+  mesure la qualité perçue **et l'identité (AdaFace)** ; CodeFormer (poids de
+  fidélité `w`) y garde mieux l'identité que GFPGAN (IDS 0,60 vs 0,42 dans
+  l'article) et préserve rides/pores à `w` élevé. GFPGAN lisse la peau. D'où :
+  CodeFormer par défaut (`--face-model gfpgan` en repli), `--fidelity` (0,8),
+  `--face-strength` (0,6) et `--face-detail` (0,8) pour réinjecter le détail.
 - **Colorisation** (modèle large par défaut) : ΔE chroma 22,4 (kalpana) et 19,5
   (laurel) ; colorfulness 71,5 / 53,1 (réf. 88,3 / 57,4).
   Test sur images à réponse évidente : drapeau américain → cantons bleus et
@@ -131,6 +135,20 @@ Protocole (`python -m revive.bench` / `revive bench`) :
   *estimées*, jamais garanties.
 - **Stabilité temporelle** (8 frames, scène fixe, bruit/JPEG indépendants par
   frame) : erreur 1,72 → 0,89 avec stabilisation, soit **−48 %**.
+
+### État de l'art retenu (recherche web, décembre 2026)
+
+- **Colorisation** : DDColor reste la référence rapide open-source (0,2 s) ;
+  les modèles diffusion/FLUX (CtrlColor, ColorFLUX) sont plus fidèles mais
+  demandent 8-20 Go de VRAM et plusieurs secondes par image — hors budget
+  4 Go. Les erreurs sémantiques (drapeau rouge, orchidée) sont une limite
+  connue de DDColor. Les indices utilisateur (hints) sont la piste d'amélioration.
+- **Restauration de visage** : CodeFormer (fidélité réglable) > GFPGAN sur
+  l'identité ; la NTIRE 2025 confirme la métrique identité comme critère.
+- **Super-résolution** : Real-ESRGAN est nettement en dessous de HYPIR/SUPIR
+  en préférence utilisateur (~3,8 vs ~7,6/10) mais ces derniers sont des
+  modèles de diffusion lourds (plusieurs Go de VRAM, 1 à 20 s par image) :
+  Real-ESRGAN reste le compromis compatible 4 Go.
 
 ### Écarts au contrat initial (assumés et justifiés)
 

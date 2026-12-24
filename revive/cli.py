@@ -14,7 +14,7 @@ def ensure_models(opt: Options) -> None:
     needed = ["realesr_general_x4v3"] if (opt.scale == 4 or opt.fast) \
         else ["realesrgan_x2plus"]
     if opt.face:
-        needed.append("gfpgan_v1.4")
+        needed.append("codeformer" if opt.face_model == "codeformer" else "gfpgan_v1.4")
     if opt.colorize:
         needed.append("ddcolor_tiny")
     if opt.interp_fps:
@@ -36,6 +36,10 @@ def _common(ap: argparse.ArgumentParser) -> None:
                     help="Force du collage visage, 0..1 (défaut 0.6)")
     ap.add_argument("--face-detail", type=float, default=0.8,
                     help="Réinjection des détails de peau du crop d'origine, 0..1 (défaut 0.8)")
+    ap.add_argument("--face-model", choices=["codeformer", "gfpgan"], default="codeformer",
+                    help="Modèle de restauration de visage (défaut codeformer)")
+    ap.add_argument("--fidelity", type=float, default=0.8,
+                    help="CodeFormer : fidélité 0..1 (1 = garde rides/identité, défaut 0.8)")
     ap.add_argument("--colorize", action="store_true",
                     help="Coloriser si l'image est en noir et blanc")
     ap.add_argument("--no-html", action="store_true",
@@ -71,7 +75,8 @@ def build_parser() -> argparse.ArgumentParser:
 def _options(args: argparse.Namespace) -> Options:
     return Options(device=args.device, scale=args.scale, fast=args.fast,
                    face=not args.no_face, strength=args.face_strength,
-                   face_detail=args.face_detail,
+                   face_detail=args.face_detail, face_model=getattr(args, "face_model", "codeformer"),
+                   fidelity=getattr(args, "fidelity", 0.8),
                    colorize=args.colorize, interp_fps=getattr(args, "fps", 0),
                    max_frames=getattr(args, "max_frames", None))
 

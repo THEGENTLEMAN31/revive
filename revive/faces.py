@@ -89,6 +89,15 @@ def paste_aligned(bgr: np.ndarray, restored: np.ndarray, matrix: np.ndarray,
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def _inject_detail(restored: np.ndarray, crop: np.ndarray, detail: float) -> np.ndarray:
+    """Réinjecte les hautes fréquences du crop d'origine (rides, pores, grain)."""
+    if detail <= 0.0:
+        return restored
+    low = cv2.GaussianBlur(crop.astype(np.float32), (0, 0), 2.0)
+    out = restored.astype(np.float32) + float(detail) * (crop.astype(np.float32) - low)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 class FaceEnhancer:
     """Restauration GFPGAN des visages détectés dans une image."""
 
@@ -121,15 +130,54 @@ class FaceEnhancer:
         if isinstance(out, tuple):
             out = out[0]
         out = (out[0].clamp(-1.0, 1.0).permute(1, 2, 0).cpu().numpy() + 1.0) * 127.5
-        out = out[..., ::-1].astype(np.float32)
-        if detail > 0.0:
-            low = cv2.GaussianBlur(crop.astype(np.float32), (0, 0), 2.0)
-            out = out + float(detail) * (crop.astype(np.float32) - low)
-        return np.clip(out, 0, 255).astype(np.uint8)
+        out = np.clip(out[..., ::-1], 0, 255).astype(np.uint8)
+        return _inject_detail(out, crop, detail)
 
     def restore(self, bgr: np.ndarray, strength: float | None = None,
                 detail: float = 0.5) -> np.ndarray:
         """Détecte, restaure et recolle tous les visages d'une image."""
+        alpha = self.strength if strength is None else float(strength)
+        out = bgr
+        for face in self.detector.detect(bgr):
+            crop, matrix = align_face(bgr, face.landmarks)
+            restored = self.enhance(crop, detail=detail)
+            out = paste_aligned(out, restored, matrix, alpha=alpha)
+        return out
+
+
+class CodeFormerEnhancer:
+    """Restauration CodeFormer : poids de fidélité w réglable pour garder rides et identité."""
+
+    def __init__(self, device: torch.device, strength: float = 0.6, fidelity: float = 0.8):
+        self.device = device
+        self.strength = float(strength)
+        self.fidelity = float(fidelity)
+        self.detector = FaceDetector()
+        self.net = None
+
+    def load(self, path: str) -> None:
+        from .vendor.codeformer.codeformer_arch import CodeFormer
+
+        state = torch.load(path, map_location="cpu")
+        state = state.get("params_ema", state)
+        net = CodeFormer(dim_embd=512, n_head=8, n_layers=9, codebook_size=1024,
+                         latent_size=256, connect_list=["32", "64", "128", "256"],
+                         fix_modules=["quantize", "generator"])
+        net.load_state_dict(state, strict=True)
+        self.net = net.to(self.device).eval()
+
+    @torch.no_grad()
+    def enhance(self, crop: np.ndarray, detail: float = 0.0) -> np.ndarray:
+        rgb = crop[:, :, ::-1].astype(np.float32) / 127.5 - 1.0
+        tensor = torch.from_numpy(np.ascontiguousarray(rgb)).permute(2, 0, 1)
+        tensor = tensor.unsqueeze(0).to(self.device)
+        out = self.net(tensor, w=self.fidelity, adain=True)[0]
+        out = (out[0].clamp(-1.0, 1.0).permute(1, 2, 0).cpu().numpy() + 1.0) * 127.5
+        out = np.clip(out[..., ::-1], 0, 255).astype(np.uint8)
+        return _inject_detail(out, crop, detail)
+
+    def restore(self, bgr: np.ndarray, strength: float | None = None,
+                detail: float = 0.5) -> np.ndarray:
         alpha = self.strength if strength is None else float(strength)
         out = bgr
         for face in self.detector.detect(bgr):

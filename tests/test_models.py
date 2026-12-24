@@ -118,3 +118,19 @@ def test_restore_photo_scale_two_with_fast(dev):
     r = Restorer(Options(device="cpu", scale=2, fast=True, face=False))
     out = r.enhance_frame(_small())
     assert out.shape[:2] == (80, 80)
+
+
+@_needs("codeformer")
+def test_codeformer_enhancer_on_aligned_crop(dev):
+    from revive.config import MODELS_DIR
+    from revive.faces import CodeFormerEnhancer
+
+    img = cv2.imread(str(MEDIA / "portrait_kalpana.jpg"))
+    if img is None:
+        pytest.skip("portrait absent")
+    face = FaceDetector(0.6).detect(img)[0]
+    crop, _ = align_face(img, face.landmarks)
+    enh = CodeFormerEnhancer(dev, fidelity=0.8)
+    enh.load(str(MODELS_DIR / "codeformer.pth"))
+    out = enh.enhance(crop, detail=0.8)
+    assert out.shape == (512, 512, 3)

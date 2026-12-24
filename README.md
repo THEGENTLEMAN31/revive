@@ -64,7 +64,8 @@ python3 -m venv .venv
 ```
 
 Options communes : `--scale {2,4}`, `--fast`, `--colorize`, `--no-face`,
-`--face-strength F`, `--device {auto,cuda,cpu}`, `--no-html`.
+`--face-model {codeformer,gfpgan}`, `--face-strength F`, `--face-detail F`,
+`--fidelity F`, `--device {auto,cuda,cpu}`, `--no-html`.
 Vidéo : `--fps N`, `--max-frames N`.
 
 La sortie est un fichier (PNG pour les photos, MP4 H.264 pour les vidéos) et un
@@ -84,9 +85,10 @@ Banc synthétique (`revive bench`, RTX 3050, dégradation contrôlée ×2/×4) :
 - stabilité temporelle (scène fixe, bruit indépendant par frame, 8 frames) :
   **−48 %** d'erreur temporelle avec la stabilisation flux optique ;
 - colorisation (modèle large) : ΔE chroma 19,5–22,4, colorfulness 53–71 ;
-- restauration de visage : LPIPS 0,418 → 0,393, PSNR et SSIM stables ;
-  `--face-detail` (défaut 0,8) réinjecte rides/pores/boutons du crop d'origine
-  pour éviter l'effet peau lisse, `--face-strength` (défaut 0,6) dose le collage.
+- restauration de visage (CodeFormer, fidélité 0,8) : LPIPS 0,418 → 0,401,
+  PSNR et SSIM stables ; `--face-detail` (défaut 0,8) réinjecte rides/pores du
+  crop d'origine pour éviter l'effet peau lisse, `--face-strength` (défaut 0,6)
+  dose le collage, `--fidelity` règle le compromis identité/qualité.
 
 Détails, protocole et écarts assumés : [`TECHNICAL.md`](TECHNICAL.md).
 
@@ -101,8 +103,8 @@ photo/vidéo
 
 - Les poids sont téléchargés et vérifiés (SHA-256) par `scripts/fetch_models.py` ;
   voir [`docs/CREDITS.md`](docs/CREDITS.md) pour les licences.
-- Les architectures `basicsr`/`gfpgan` sont vendorisées dans `revive/vendor/`
-  (elles ne s'installent pas sur Python 3.14).
+- Les architectures `basicsr`/`gfpgan`/`codeformer` sont vendorisées dans
+  `revive/vendor/` (elles ne s'installent pas sur Python 3.14).
 - Tests : `./.venv/bin/python -m pytest` (37 tests).
 
 ## Structure

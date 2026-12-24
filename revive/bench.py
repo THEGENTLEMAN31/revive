@@ -76,11 +76,11 @@ def _sr_bench(device: torch.device, quick: bool) -> list[dict]:
 
 
 def _face_bench(device: torch.device) -> dict:
-    from .faces import FaceEnhancer
+    from .faces import CodeFormerEnhancer
     from .config import MODELS_DIR
 
-    enh = FaceEnhancer(device)
-    enh.load(str(MODELS_DIR / "GFPGANv1.4.pth"))
+    enh = CodeFormerEnhancer(device)
+    enh.load(str(MODELS_DIR / "codeformer.pth"))
     up4 = Upscaler("x4", device)
     clean = _load(CLEAN[0], 1024)
     size = (clean.shape[1], clean.shape[0])

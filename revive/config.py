@@ -28,6 +28,13 @@ MODEL_SPECS = {
         "sha256": "e2cd4703ab14f4d01fd1383a8a8b266f9a5833dacee8e6a79d3bf21a1b6be5ad",
         "license": "Apache-2.0",
     },
+    "codeformer": {
+        "file": "codeformer.pth",
+        "url": "https://github.com/sczhou/CodeFormer/releases/download/v0.1.0/"
+               "codeformer.pth",
+        "sha256": "1009e537e0c2a07d4cabce6355f53cb66767cd4b4297ec7a4a64ca4b8a5684b7",
+        "license": "S-Lab 1.0 (non commercial)",
+    },
     "ddcolor_tiny": {
         "file": "ddcolor_tiny.bin",
         "url": "https://huggingface.co/piddnad/ddcolor_paper_tiny/resolve/main/"

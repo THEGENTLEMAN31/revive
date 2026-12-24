@@ -22,7 +22,8 @@ générées à partir de ces médias.
 | Modèle | Usage | Licence |
 |---|---|---|
 | Real-ESRGAN (`RealESRGAN_x2plus`, `realesr-general-x4v3`) | super-résolution | BSD-3-Clause |
-| GFPGAN v1.4 | restauration de visage | Apache-2.0 |
+| GFPGAN v1.4 | restauration de visage (option) | Apache-2.0 |
+| CodeFormer | restauration de visage (défaut) | S-Lab 1.0 (non commercial) |
 | DDColor (paper, large + tiny) | colorisation | Apache-2.0 |
 | Practical-RIFE | interpolation de frames | MIT |
 | YuNet (`face_detection_yunet_2023mar.onnx`) | détection de visage | MIT (OpenCV Zoo) |
