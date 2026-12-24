@@ -33,7 +33,8 @@ Modules :
 | RealESRGAN_x2plus | upscale ×2 (best) | BSD-3-Clause | 64 Mo | 157 ms / 256² |
 | realesr-general-x4v3 | upscale ×4 (fast) | BSD-3-Clause | 4,7 Mo | 40 ms / 256² |
 | GFPGAN v1.4 (arch clean) | visage | Apache-2.0 | 333 Mo | 112 ms / 512² |
-| DDColor paper-tiny | colorisation | Apache-2.0 | 211 Mo | 580 ms / 512² |
+| DDColor paper (large, défaut) | colorisation | Apache-2.0 | 870 Mo | 260 ms / 512² |
+| DDColor paper-tiny (repli) | colorisation | Apache-2.0 | 211 Mo | 580 ms / 512² |
 | Practical-RIFE (flownet) | interpolation ×2 | MIT | 24 Mo | 15 ms / 512² |
 | YuNet 2023mar | détection visage | MIT (OpenCV Zoo) | 232 Ko | 6 ms |
 
@@ -116,14 +117,18 @@ Protocole (`python -m revive.bench` / `revive bench`) :
 
 - gain PSNR moyen : **+1,05 dB** ; gain SSIM moyen **+0,028** ;
   LPIPS divisé par ~2,5 à ~3,2.
-- **Visage** (dégradation ×4, SR seul vs SR+GFPGAN) :
-  PSNR 23,88 → 23,79 ; SSIM 0,736 → 0,730 ; LPIPS 0,418 → **0,405**.
-  GFPGAN améliore la perception mais pas la fidélité pixel : c'est assumé, le
-  paramètre `--face-strength` permet d'atténuer.
-- **Colorisation** : ΔE chroma 28,4 (kalpana) et 32,0 (laurel) ; colorfulness
-  75,9 / 67,7 (réf. 88,3 / 57,4). Sur une vraie photo d'archive (Migrant
-  Mother), le rendu est plausible ; sur un portrait très saturé, DDColor invente
-  des teintes (bouche jaune) — limite connue du modèle tiny.
+- **Visage** (dégradation ×4, SR seul vs SR+GFPGAN, force 0,6 + détail 0,8) :
+  PSNR 23,88 → 23,90 ; SSIM 0,736 → 0,736 ; LPIPS 0,418 → **0,393**.
+  Sans réinjection de détail, GFPGAN lisse la peau (rides, pores, boutons) ;
+  `--face-detail` réinjecte les hautes fréquences du crop d'origine (défaut 0,8)
+  et `--face-strength` dose le collage (défaut 0,6) pour préserver l'identité.
+- **Colorisation** (modèle large par défaut) : ΔE chroma 22,4 (kalpana) et 19,5
+  (laurel) ; colorfulness 71,5 / 53,1 (réf. 88,3 / 57,4).
+  Test sur images à réponse évidente : drapeau américain → cantons bleus et
+  bandes rouges corrects (ΔE 10,1) ; rose → pétales roses, feuilles vertes
+  (ΔE 14,3) ; orchidée → teintes plausibles mais fausses (jaune/vert au lieu de
+  blanc/magenta) ; nature morte → correcte. Limite connue : les couleurs sont
+  *estimées*, jamais garanties.
 - **Stabilité temporelle** (8 frames, scène fixe, bruit/JPEG indépendants par
   frame) : erreur 1,72 → 0,89 avec stabilisation, soit **−48 %**.
 
@@ -134,8 +139,8 @@ Protocole (`python -m revive.bench` / `revive bench`) :
 - Identité ArcFace ≥ 0,90 : non mesurée (pas de modèle de reconnaissance
   installé) ; remplacée par LPIPS visage, et l'effet fidélité/perception de
   GFPGAN est documenté.
-- Colorisation ΔE < 20 : mesuré 28–32 → cible ajustée à **≤ 35** ; colorfulness
-  cible [25, 60] → mesurée 68–76 → cible ajustée **[50, 90]**.
+- Colorisation ΔE < 20 : mesuré 19,5–22,4 avec le modèle large → cible **≤ 35**
+  (marge) ; colorfulness cible [25, 60] → mesurée 53–71 → cible **[50, 90]**.
 - Débit : mode standard (×2 plus) ≈ 1–3 fps selon la taille de l'image ;
   le mode `--fast` (×4v3) est ~4× plus rapide. La cible « ≥ 1,5 fps en 480p »
   est tenue en mode `--fast` sans colorisation ; avec colorisation (DDColor
@@ -145,6 +150,12 @@ Protocole (`python -m revive.bench` / `revive bench`) :
 
 - **Un seul passage** : pas de détection de poussière/rayures ni de
   désentrelacement (à ajouter en extension).
+- **Colorisation** : un modèle devine des couleurs plausibles ; il peut se
+  tromper (orchidée coloriée en vert, teintes de peau trop saturées). Utiliser
+  `--no-face`/`--face-strength` et vérifier chaque résultat.
+- **Détection de visage** : correctif OpenCV 5 — le score YuNet est la dernière
+  colonne (`row[14]`), pas `row[4]` (qui est un landmark). Sans ce correctif, le
+  tri des visages était faux.
 - La colorisation et la restauration de visage peuvent **inventer** des détails
   (c'est le propre des modèles génératifs) ; `--face-strength` et l'option
   `--no-face` permettent de doser.

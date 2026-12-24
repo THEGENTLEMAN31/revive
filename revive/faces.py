@@ -53,8 +53,9 @@ class FaceDetector:
             return []
         faces = []
         for row in dets:
-            x, y, bw, bh, score = (float(v) for v in row[:5])
-            pts = row[5:15].reshape(5, 2).astype(np.float32) / scale
+            x, y, bw, bh = (float(v) for v in row[:4])
+            score = float(row[14]) if len(row) >= 15 else float(row[4])
+            pts = row[4:14].reshape(5, 2).astype(np.float32) / scale
             box = (x / scale, y / scale, bw / scale, bh / scale)
             if min(box[2], box[3]) < MIN_FACE:
                 continue
@@ -107,8 +108,12 @@ class FaceEnhancer:
         self.model.to(self.device).eval()
 
     @torch.no_grad()
-    def enhance(self, crop: np.ndarray) -> np.ndarray:
-        """Restaure un crop aligné 512 (BGR uint8) -> BGR uint8."""
+    def enhance(self, crop: np.ndarray, detail: float = 0.0) -> np.ndarray:
+        """Restaure un crop aligné 512 (BGR uint8) -> BGR uint8.
+
+        `detail` (0..1) réinjecte les hautes fréquences du crop d'origine :
+        GFPGAN lisse la peau (rides, pores, boutons) ; ce détail les conserve.
+        """
         rgb = crop[:, :, ::-1].astype(np.float32) / 127.5 - 1.0
         tensor = torch.from_numpy(np.ascontiguousarray(rgb)).permute(2, 0, 1)
         tensor = tensor.unsqueeze(0).to(self.device)
@@ -116,14 +121,19 @@ class FaceEnhancer:
         if isinstance(out, tuple):
             out = out[0]
         out = (out[0].clamp(-1.0, 1.0).permute(1, 2, 0).cpu().numpy() + 1.0) * 127.5
-        return out[..., ::-1].astype(np.uint8)
+        out = out[..., ::-1].astype(np.float32)
+        if detail > 0.0:
+            low = cv2.GaussianBlur(crop.astype(np.float32), (0, 0), 2.0)
+            out = out + float(detail) * (crop.astype(np.float32) - low)
+        return np.clip(out, 0, 255).astype(np.uint8)
 
-    def restore(self, bgr: np.ndarray, strength: float | None = None) -> np.ndarray:
+    def restore(self, bgr: np.ndarray, strength: float | None = None,
+                detail: float = 0.5) -> np.ndarray:
         """Détecte, restaure et recolle tous les visages d'une image."""
         alpha = self.strength if strength is None else float(strength)
         out = bgr
         for face in self.detector.detect(bgr):
             crop, matrix = align_face(bgr, face.landmarks)
-            restored = self.enhance(crop)
+            restored = self.enhance(crop, detail=detail)
             out = paste_aligned(out, restored, matrix, alpha=alpha)
         return out

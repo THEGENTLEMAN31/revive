@@ -83,9 +83,10 @@ Banc synthétique (`revive bench`, RTX 3050, dégradation contrôlée ×2/×4) :
 
 - stabilité temporelle (scène fixe, bruit indépendant par frame, 8 frames) :
   **−48 %** d'erreur temporelle avec la stabilisation flux optique ;
-- colorisation : ΔE chroma 28–32, colorfulness 68–76 (référence 57–88) ;
-- restauration de visage : LPIPS 0,418 → 0,405 mais PSNR/SSIM très légèrement
-  en baisse — GFPGAN privilégie la perception ; `--face-strength` permet de doser.
+- colorisation (modèle large) : ΔE chroma 19,5–22,4, colorfulness 53–71 ;
+- restauration de visage : LPIPS 0,418 → 0,393, PSNR et SSIM stables ;
+  `--face-detail` (défaut 0,8) réinjecte rides/pores/boutons du crop d'origine
+  pour éviter l'effet peau lisse, `--face-strength` (défaut 0,6) dose le collage.
 
 Détails, protocole et écarts assumés : [`TECHNICAL.md`](TECHNICAL.md).
 

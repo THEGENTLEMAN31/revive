@@ -32,8 +32,10 @@ def _common(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--scale", type=int, choices=[2, 4], default=2)
     ap.add_argument("--fast", action="store_true", help="Upscale rapide (realesr-general)")
     ap.add_argument("--no-face", action="store_true", help="Ne pas restaurer les visages")
-    ap.add_argument("--face-strength", type=float, default=1.0,
-                    help="Force du collage visage, 0..1 (défaut 1)")
+    ap.add_argument("--face-strength", type=float, default=0.6,
+                    help="Force du collage visage, 0..1 (défaut 0.6)")
+    ap.add_argument("--face-detail", type=float, default=0.8,
+                    help="Réinjection des détails de peau du crop d'origine, 0..1 (défaut 0.8)")
     ap.add_argument("--colorize", action="store_true",
                     help="Coloriser si l'image est en noir et blanc")
     ap.add_argument("--no-html", action="store_true",
@@ -69,6 +71,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _options(args: argparse.Namespace) -> Options:
     return Options(device=args.device, scale=args.scale, fast=args.fast,
                    face=not args.no_face, strength=args.face_strength,
+                   face_detail=args.face_detail,
                    colorize=args.colorize, interp_fps=getattr(args, "fps", 0),
                    max_frames=getattr(args, "max_frames", None))
 

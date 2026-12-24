@@ -88,14 +88,17 @@ class Colorizer:
 
     INPUT = 512
 
-    def __init__(self, device: torch.device):
+    def __init__(self, device: torch.device, large: bool = False):
         self.device = device
+        self.large = large
+        enc = "convnext-l" if large else "convnext-t"
         self.net = DDColor(
-            encoder_name="convnext-t", decoder_name="MultiScaleColorDecoder",
+            encoder_name=enc, decoder_name="MultiScaleColorDecoder",
             input_size=[self.INPUT, self.INPUT], num_output_channels=2,
             last_norm="Spectral", do_normalize=False, num_queries=100,
             num_scales=3, dec_layers=9)
-        state = torch.load(model_path("ddcolor_tiny"), map_location="cpu")
+        key = "ddcolor_large" if large else "ddcolor_tiny"
+        state = torch.load(model_path(key), map_location="cpu")
         state = state.get("params", state)
         self.net.load_state_dict(state, strict=False)
         self.net.to(device).eval()

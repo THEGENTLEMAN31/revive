@@ -96,9 +96,9 @@ Cibles verrouillées après les premières mesures (voir `TECHNICAL.md` §6) :
 | PSNR (moyenne) | bicubique | ≥ +1,0 dB | +1,05 dB |
 | SSIM (moyenne) | bicubique | ≥ +0,02 | +0,028 |
 | LPIPS (AlexNet) | bicubique | ≥ −25 % (plus bas = mieux) | −55 à −62 % |
-| Visage : LPIPS | SR seul | non dégradé | −3 % |
-| Colorisation : ΔE chroma | — | ≤ 35 | 28–32 |
-| Colorisation : colorfulness | — | dans [50, 90] | 68–76 |
+| Visage : LPIPS | SR seul | non dégradé | −6 % |
+| Colorisation : ΔE chroma | — | ≤ 35 | 19,5–22,4 |
+| Colorisation : colorfulness | — | dans [50, 90] | 53–71 |
 
 La similarité d'identité ArcFace prévue initialement n'est pas mesurée (modèle
 de reconnaissance non installé) ; elle est remplacée par le LPIPS visage et le

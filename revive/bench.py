@@ -9,7 +9,7 @@ import torch
 
 from .config import ROOT
 from .metrics import chroma_delta_e, colorfulness, lpips_distance, psnr, ssim
-from .models import Colorizer, Upscaler, pick_device
+from .models import Colorizer, Upscaler, model_ready, pick_device
 from .temporal import Stabilizer, temporal_error
 
 MEDIA = ROOT / "docs" / "media"
@@ -86,7 +86,7 @@ def _face_bench(device: torch.device) -> dict:
     size = (clean.shape[1], clean.shape[0])
     low = degrade(clean, factor=4, blur=1.6, sigma=4.0)
     sr = _fit(up4.upscale(low), size)
-    with_face = _fit(enh.restore(sr), size)
+    with_face = _fit(enh.restore(sr, 0.6, 0.8), size)
     return {
         "psnr_sr": psnr(sr, clean), "psnr_face": psnr(with_face, clean),
         "ssim_sr": ssim(sr, clean), "ssim_face": ssim(with_face, clean),
@@ -96,7 +96,7 @@ def _face_bench(device: torch.device) -> dict:
 
 
 def _color_bench(device: torch.device) -> list[dict]:
-    col = Colorizer(device)
+    col = Colorizer(device, large=model_ready("ddcolor_large"))
     out = []
     for name in CLEAN:
         clean = _load(name, 768)

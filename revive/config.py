@@ -35,6 +35,13 @@ MODEL_SPECS = {
         "sha256": "8a1277bc90a1bfbb6d2d83933a9a6bc821931879ca93e26e4fcec12165d41fce",
         "license": "Apache-2.0",
     },
+    "ddcolor_large": {
+        "file": "ddcolor_large.bin",
+        "url": "https://huggingface.co/piddnad/ddcolor_paper/resolve/main/"
+               "pytorch_model.bin",
+        "sha256": "5c77db8292398a2ec1397003f0a90266c28e97b013515d5e9a32e73a4c54a67d",
+        "license": "Apache-2.0",
+    },
     "rife": {
         "file": "rife_flownet.pkl",
         "url": "https://huggingface.co/MonsterMMORPG/Practical-RIFE/resolve/main/"

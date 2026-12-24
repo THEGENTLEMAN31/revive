@@ -12,7 +12,7 @@ from tqdm import tqdm
 
 from .compare import write_photo_html, write_video_html
 from .faces import FaceEnhancer
-from .models import Colorizer, Interpolator, Upscaler, pick_device
+from .models import Colorizer, Interpolator, Upscaler, model_ready, pick_device
 from .temporal import Stabilizer
 
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi"}
@@ -27,11 +27,12 @@ class Options:
     scale: int = 2
     fast: bool = False
     face: bool = True
-    strength: float = 1.0
+    strength: float = 0.6
     colorize: bool = False
     interp_fps: int = 0
     max_frames: int | None = None
     tile: int = 256
+    face_detail: float = 0.8
 
 
 def is_gray(bgr: np.ndarray) -> bool:
@@ -68,7 +69,7 @@ class Restorer:
 
     def colorizer(self) -> Colorizer:
         if self._color is None:
-            self._color = Colorizer(self.device)
+            self._color = Colorizer(self.device, large=model_ready("ddcolor_large"))
         return self._color
 
     def interpolator(self) -> Interpolator:
@@ -89,7 +90,7 @@ class Restorer:
             out = self.colorizer().colorize(out)
         out = self.upscale(out)
         if self.opt.face:
-            out = self.enhancer().restore(out, self.opt.strength)
+            out = self.enhancer().restore(out, self.opt.strength, self.opt.face_detail)
         return out
 
     # --- photo -------------------------------------------------------------
