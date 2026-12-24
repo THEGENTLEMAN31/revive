@@ -9,6 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from revive.config import MODEL_SPECS, MODELS_DIR
 
+REQUIRED = ["realesrgan_x2plus", "realesr_general_x4v3", "codeformer",
+            "ddcolor_large", "rife"]
+OPTIONAL = ["gfpgan_v1.4", "ddcolor_tiny"]
+
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -44,8 +48,10 @@ def download(key: str, spec: dict) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Télécharge les poids de Revive.")
     ap.add_argument("--only", nargs="*", default=None, help="Clés à télécharger")
+    ap.add_argument("--all", action="store_true",
+                    help="Télécharger aussi les modèles optionnels (GFPGAN, DDColor tiny)")
     args = ap.parse_args()
-    keys = args.only or list(MODEL_SPECS)
+    keys = args.only or (list(MODEL_SPECS) if args.all else REQUIRED)
     for k in keys:
         if k not in MODEL_SPECS:
             raise SystemExit(f"Modèle inconnu: {k}")
