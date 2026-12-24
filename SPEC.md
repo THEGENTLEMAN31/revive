@@ -184,13 +184,28 @@ note dans `TECHNICAL.md`.
 - Licences (CodeFormer non commercial) → GFPGAN par défaut, crédits explicites.
 - Temps de calcul vidéo → traitement par lots assumé, borné en résolution.
 
-## 12. Décisions ouvertes (à trancher avant P0)
+## 12. Décisions
 
-1. Nom du dépôt : `revive` (créé) — à confirmer.
+Validées le 2026-12-24 :
+
+1. Nom du dépôt : `revive`.
 2. Licence du code : MIT.
 3. Documentation : français.
-4. Périmètre UI : CLI + galerie HTML statique (pas de web app).
-5. Colorisation : option `--colorize`, désactivée par défaut.
-6. Interpolation : option `--fps 60`, désactivée par défaut.
-7. Restauration visage par défaut : GFPGAN ; CodeFormer en option.
+4. Interface : CLI + interface légère, proposition ci-dessous à confirmer.
+5. Colorisation : option `--colorize`, désactivée par défaut. Un modèle (DDColor)
+   ajoute des couleurs plausibles à une photo ou une vidéo en noir et blanc
+   (peaux, ciel, vêtements) ; ce sont des couleurs estimées, pas les couleurs
+   d'origine.
+6. Interpolation : option `--fps 60`, désactivée par défaut. Un modèle (RIFE)
+   fabrique des images intermédiaires pour rendre un mouvement plus fluide
+   (30 → 60 images par seconde) ; le mouvement est inventé entre deux frames.
+7. Restauration visage par défaut : GFPGAN (Apache-2.0) ; CodeFormer en option
+   (licence non commerciale).
 8. Limites par défaut : photo ≤ 4096 px, vidéo ≤ 1080p / 60 s.
+
+### Interface — point restant à trancher
+
+Contrainte : propre et moderne, sans dépendance lourde ni serveur complexe.
+Proposition : CLI + un fichier HTML autonome par traitement avec un curseur
+avant/après (glisser pour comparer) ouvert dans le navigateur ; aucun serveur,
+aucune dépendance supplémentaire.
