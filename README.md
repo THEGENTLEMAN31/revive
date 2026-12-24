@@ -65,7 +65,7 @@ python3 -m venv .venv
 
 Options communes : `--scale {2,4}`, `--fast`, `--colorize`, `--no-face`,
 `--face-model {codeformer,gfpgan}`, `--face-strength F`, `--face-detail F`,
-`--fidelity F`, `--device {auto,cuda,cpu}`, `--no-html`.
+`--fidelity F`, `--hint X,Y,COULEUR`, `--device {auto,cuda,cpu}`, `--no-html`.
 Vidéo : `--fps N`, `--max-frames N`.
 
 La sortie est un fichier (PNG pour les photos, MP4 H.264 pour les vidéos) et un
@@ -91,6 +91,55 @@ Banc synthétique (`revive bench`, RTX 3050, dégradation contrôlée ×2/×4) :
   dose le collage, `--fidelity` règle le compromis identité/qualité.
 
 Détails, protocole et écarts assumés : [`TECHNICAL.md`](TECHNICAL.md).
+
+## Indices de couleur (pinceau)
+
+Quand DDColor se trompe (un panneau STOP violet, une orchidée verte), on lui
+donne un indice : un point et une couleur. L'outil isole la zone entourée de
+contours autour du point (baguette magique sur Canny + remplissage des trous),
+garde les zones de luminance très différente (lettres blanches) et remplace les
+canaux a/b prédits par la couleur demandée.
+
+```bash
+./.venv/bin/python -m revive.cli photo panneau_stop.png --out stop.png \
+    --colorize --hint 422,190,red
+```
+
+![Sans indice / avec indice rouge / référence](docs/media/demo_hint.jpg)
+
+*À gauche l'entrée N&B, au milieu la colorisation DDColor (panneau violet),
+à droite le résultat avec un seul indice `red` — lettres restées blanches.*
+
+## Vraies photos d'archive
+
+Tests sur des photographies historiques réellement dégradées (domaine public,
+`docs/media/`) :
+
+| Photo | Année | Traitement |
+|---|---|---|
+| `niepce_1827.jpg` | 1827 | upscale ×2, colorisation |
+| `boulevard_1838.jpg` | 1838 | upscale ×2, colorisation |
+| `horse_1878.jpg` | 1878 | upscale ×2, colorisation |
+
+![Boulevard du Temple, 1838](docs/media/demo_old_boulevard_1838.jpg)
+
+![The Horse in Motion, 1878](docs/media/demo_old_horse_1878.jpg)
+
+Sur ces images, l'upscale nettoie le bruit et redonne des contours, la
+colorisation reste prudente (souvent proche d'un virage sépia) et **les
+rayures, taches et manques ne sont pas réparés** : c'est hors de portée d'un
+modèle d'upscale/colorisation seul (il faudrait un modèle dédié inpainting).
+
+### Types de dégradation (banc `scripts/bench_degradations.py`)
+
+| Dégradation | LPIPS dégradé → Revive | Verdict |
+|---|---|---|
+| basse résolution ×4 | 0,270 → 0,217 | nette amélioration perceptuelle |
+| flou gaussien | 0,351 → 0,129 | très nette |
+| bruit gaussien | 0,498 → 0,086 | spectaculaire |
+| JPEG q=8 | 0,337 → 0,215 | nette |
+| rayures + poussière | 0,473 → 0,470 | **non traité** |
+| délavé (contraste écrasé) | 0,164 → 0,208 | **non traité** |
 
 ## Comment ça marche
 

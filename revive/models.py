@@ -123,8 +123,11 @@ class Colorizer:
                            align_corners=False)[0].permute(1, 2, 0).numpy()
         return ab, l
 
-    def colorize(self, bgr: np.ndarray) -> np.ndarray:
+    def colorize(self, bgr: np.ndarray, hints=None) -> np.ndarray:
         ab, l = self.chroma(bgr)
+        if hints:
+            from .hints import apply_hints
+            ab = apply_hints(ab, l, bgr, list(hints))
         lab = np.concatenate([l, ab], axis=-1).astype(np.float32)
         rgb = cv2.cvtColor(lab, cv2.COLOR_Lab2RGB)
         return np.clip(rgb * 255.0, 0, 255).round().astype(np.uint8)[:, :, ::-1]

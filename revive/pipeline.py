@@ -2,7 +2,7 @@
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
@@ -35,6 +35,7 @@ class Options:
     face_detail: float = 0.8
     face_model: str = "codeformer"
     fidelity: float = 0.8
+    hints: list = field(default_factory=list)
 
 
 def is_gray(bgr: np.ndarray) -> bool:
@@ -94,7 +95,7 @@ class Restorer:
     def enhance_frame(self, frame: np.ndarray) -> np.ndarray:
         out = frame
         if self.opt.colorize and is_gray(out):
-            out = self.colorizer().colorize(out)
+            out = self.colorizer().colorize(out, hints=self.opt.hints)
         out = self.upscale(out)
         if self.opt.face:
             out = self.enhancer().restore(out, self.opt.strength, self.opt.face_detail)

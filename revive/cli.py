@@ -42,6 +42,9 @@ def _common(ap: argparse.ArgumentParser) -> None:
                     help="CodeFormer : fidélité 0..1 (1 = garde rides/identité, défaut 0.8)")
     ap.add_argument("--colorize", action="store_true",
                     help="Coloriser si l'image est en noir et blanc")
+    ap.add_argument("--hint", action="append", default=[], metavar="X,Y,COULEUR",
+                    help="Indice de couleur (pinceau), répétable : ex. 640,360,#cc1111 "
+                         "ou 320,200,rouge")
     ap.add_argument("--no-html", action="store_true",
                     help="Ne pas générer le comparateur avant/après")
     ap.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
@@ -73,12 +76,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _options(args: argparse.Namespace) -> Options:
+    from .hints import parse_hint
     return Options(device=args.device, scale=args.scale, fast=args.fast,
                    face=not args.no_face, strength=args.face_strength,
                    face_detail=args.face_detail, face_model=getattr(args, "face_model", "codeformer"),
                    fidelity=getattr(args, "fidelity", 0.8),
                    colorize=args.colorize, interp_fps=getattr(args, "fps", 0),
-                   max_frames=getattr(args, "max_frames", None))
+                   max_frames=getattr(args, "max_frames", None),
+                   hints=[parse_hint(h) for h in getattr(args, "hint", [])])
 
 
 def main(argv=None) -> int:

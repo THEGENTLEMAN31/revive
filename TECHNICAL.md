@@ -164,6 +164,34 @@ Protocole (`python -m revive.bench` / `revive bench`) :
   est tenue en mode `--fast` sans colorisation ; avec colorisation (DDColor
   0,58 s/frame) elle ne l'est pas (≈ 1 fps) — la colorisation est optionnelle.
 
+## 6 bis. Indices de couleur (pinceau)
+
+`revive/hints.py` : un indice = `(x, y, rgb)` sur la photo d'entrée. La zone est
+la composante connexe du point dans l'image « sans contours » (Canny 50/150,
+dilaté), remplie par son contour extérieur (les lettres/motifs ne créent pas de
+trous), pondérée par une porte de luminance `exp(-(L-L_seed)²/(2·32²))` pour
+laisser intactes les zones très différentes (lettres blanches d'un panneau), puis
+les canaux a/b prédits par DDColor sont remplacés par la couleur demandée dans
+cette zone (force 0,94, bord adouci). Testé sur le panneau STOP : DDColor donnait
+un panneau violet, un indice `red` donne un panneau rouge, lettres blanches.
+
+## 6 ter. Banc par type de dégradation
+
+`scripts/bench_degradations.py` (portrait kalpana, 768 px) :
+
+| Dégradation | PSNR base → Revive | SSIM base → Revive | LPIPS base → Revive |
+|---|---|---|---|
+| basse résolution ×4 (x4v3) | 28,41 → 26,49 | 0,855 → 0,836 | 0,270 → 0,217 |
+| flou gaussien σ=2,5 | 26,74 → 28,65 | 0,817 → 0,864 | 0,351 → 0,129 |
+| bruit gaussien σ=18 | 23,30 → 32,35 | 0,362 → 0,909 | 0,498 → 0,086 |
+| JPEG q=8 | 26,87 → 27,88 | 0,787 → 0,838 | 0,337 → 0,215 |
+| rayures + poussière | 17,25 → 18,22 | 0,789 → 0,744 | 0,473 → 0,470 |
+| délavé | 14,60 → 14,43 | 0,770 → 0,743 | 0,164 → 0,208 |
+
+Lecture : très bon sur bruit, flou, JPEG et basse résolution (perceptuel) ;
+**rayures, poussière et délavage ne sont pas restaurables** par ces modèles
+(sans modèle d'inpainting / correction de tons dédié).
+
 ## 7. Limites
 
 - **Un seul passage** : pas de détection de poussière/rayures ni de
