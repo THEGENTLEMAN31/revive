@@ -191,7 +191,7 @@ Validées le 2026-12-24 :
 1. Nom du dépôt : `revive`.
 2. Licence du code : MIT.
 3. Documentation : français.
-4. Interface : CLI + interface légère, proposition ci-dessous à confirmer.
+4. Interface : CLI + comparateur HTML autonome (option A).
 5. Colorisation : option `--colorize`, désactivée par défaut. Un modèle (DDColor)
    ajoute des couleurs plausibles à une photo ou une vidéo en noir et blanc
    (peaux, ciel, vêtements) ; ce sont des couleurs estimées, pas les couleurs
@@ -203,9 +203,8 @@ Validées le 2026-12-24 :
    (licence non commerciale).
 8. Limites par défaut : photo ≤ 4096 px, vidéo ≤ 1080p / 60 s.
 
-### Interface — point restant à trancher
+### Interface (tranchée le 2026-12-24)
 
-Contrainte : propre et moderne, sans dépendance lourde ni serveur complexe.
-Proposition : CLI + un fichier HTML autonome par traitement avec un curseur
-avant/après (glisser pour comparer) ouvert dans le navigateur ; aucun serveur,
-aucune dépendance supplémentaire.
+CLI + **fichier HTML autonome** par traitement : curseur avant/après à glisser,
+page générée sans serveur ni dépendance supplémentaire. Une galerie regroupe
+plusieurs résultats.
