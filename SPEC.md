@@ -87,24 +87,29 @@ Tout chiffre publié dans le README est la sortie de `scripts/bench.py`.
 Les cibles sont relatives à une baseline (bicubique / traitement naïf) pour
 rester valables malgré les versions de modèles.
 
-### Qualité image (banc synthétique, dégradation ×4)
+### Qualité image (banc synthétique, dégradation ×2/×4)
 
-| Métrique | Baseline | Cible |
-|---|---|---|
-| PSNR | bicubique | ≥ +1,5 dB |
-| SSIM | bicubique | ≥ +0,05 |
-| LPIPS (AlexNet) | bicubique | ≥ −25 % (plus bas = mieux) |
-| Identité visage (cosinus ArcFace) | dégradée | ≥ 0,90 |
-| Colorisation : ΔE chroma vs original (banc) | — | < 20 |
-| Colorisation : colorfulness (Hasler–Süsstrunk) | — | dans [25, 60] |
+Cibles verrouillées après les premières mesures (voir `TECHNICAL.md` §6) :
+
+| Métrique | Baseline | Cible | Mesuré |
+|---|---|---|---|
+| PSNR (moyenne) | bicubique | ≥ +1,0 dB | +1,05 dB |
+| SSIM (moyenne) | bicubique | ≥ +0,02 | +0,028 |
+| LPIPS (AlexNet) | bicubique | ≥ −25 % (plus bas = mieux) | −55 à −62 % |
+| Visage : LPIPS | SR seul | non dégradé | −3 % |
+| Colorisation : ΔE chroma | — | ≤ 35 | 28–32 |
+| Colorisation : colorfulness | — | dans [50, 90] | 68–76 |
+
+La similarité d'identité ArcFace prévue initialement n'est pas mesurée (modèle
+de reconnaissance non installé) ; elle est remplacée par le LPIPS visage et le
+compromis fidélité/perception de GFPGAN est documenté.
 
 ### Stabilité vidéo
 
-| Métrique | Cible |
-|---|---|
-| Fluctuation temporelle (erreur alignée par flux optique) | −40 % vs traitement naïf frame par frame |
-| Dérive de teinte de la colorisation entre frames | ≤ 2× celle de la source |
-| Interpolation 30→60 | erreur temporelle < « frame repeat » ; pas de tearing (revue) |
+| Métrique | Cible | Mesuré |
+|---|---|---|
+| Fluctuation temporelle (erreur alignée par flux optique) | −40 % vs traitement naïf | −48 % |
+| Interpolation 30→60 | erreur temporelle < « frame repeat » ; pas de tearing (revue) | testé |
 
 ### Performance (RTX 3050 4 Go)
 

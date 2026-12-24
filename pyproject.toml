@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revive"
+version = "0.1.0"
+description = "Restauration IA de photos et vidéos anciennes"
+requires-python = ">=3.12"
+dependencies = ["torch", "opencv-python", "numpy", "tqdm", "lpips", "torchvision"]
+
+[project.scripts]
+revive = "revive.cli:main"
+
+[tool.setuptools]
+packages = ["revive", "revive.vendor", "revive.vendor.esrgan",
+            "revive.vendor.gfpgan", "revive.vendor.ddcolor",
+            "revive.vendor.ddcolor.arch", "revive.vendor.rife"]

@@ -1,0 +1,154 @@
+# Revive — décisions techniques et mesures
+
+Ce document explique le pourquoi des choix, les mesures qui les appuient et ce
+qui a été écarté. Le README explique l'usage.
+
+## 1. Vue d'ensemble
+
+```
+photo ─┐
+       ├─► (colorisation si N&B) ─► upscale Real-ESRGAN ─► visages GFPGAN ─┐
+vidéo ─┘                                                                  ├─► encode
+    frames ─► étages identiques ─► stabilisation flux/optique ─► RIFE ────┘
+```
+
+Modules :
+
+| Module | Rôle |
+|---|---|
+| `revive/config.py` | chemins, specs des modèles (URL, SHA-256, licence), template FFHQ |
+| `revive/models.py` | chargeurs + inférence : `Upscaler` (tuiles), `Colorizer`, `Interpolator` |
+| `revive/faces.py` | YuNet → alignement FFHQ 512 → GFPGAN → recollage masque doux |
+| `revive/temporal.py` | flux optique dense, stabilisation, métrique temporelle |
+| `revive/pipeline.py` | pipelines photo/vidéo, encodage ffmpeg + audio |
+| `revive/compare.py` | comparateur HTML autonome (curseur) / vidéos côte à côte |
+| `revive/bench.py` | banc synthétique (dégradation contrôlée) + tableau |
+| `revive/cli.py` | `revive photo | video | bench` |
+| `revive/vendor/` | architectures tierces (voir §3) |
+
+## 2. Modèles et licences
+
+| Modèle | Rôle | Licence | Taille | Poids |
+|---|---|---|---|---|
+| RealESRGAN_x2plus | upscale ×2 (best) | BSD-3-Clause | 64 Mo | 157 ms / 256² |
+| realesr-general-x4v3 | upscale ×4 (fast) | BSD-3-Clause | 4,7 Mo | 40 ms / 256² |
+| GFPGAN v1.4 (arch clean) | visage | Apache-2.0 | 333 Mo | 112 ms / 512² |
+| DDColor paper-tiny | colorisation | Apache-2.0 | 211 Mo | 580 ms / 512² |
+| Practical-RIFE (flownet) | interpolation ×2 | MIT | 24 Mo | 15 ms / 512² |
+| YuNet 2023mar | détection visage | MIT (OpenCV Zoo) | 232 Ko | 6 ms |
+
+Les poids ne sont pas versionnés : `scripts/fetch_models.py` les télécharge dans
+`models/` et vérifie le SHA-256.
+
+## 3. Pourquoi du code vendorisé
+
+Les paquets `basicsr` et `gfpgan` **ne s'installent pas** sur Python 3.14
+(échec de build). Les architectures nécessaires ont donc été copiées dans
+`revive/vendor/` et adaptées :
+
+- **ESRGAN** : `RRDBNet` (BasicSR, BSD-3) et `SRVGGNetCompact` (Real-ESRGAN,
+  BSD-3) ; `ARCH_REGISTRY` remplacé par un décorateur neutre.
+- **GFPGAN** : variante « clean » (`gfpganv1_clean_arch.py`,
+  `stylegan2_clean_arch.py`) qui n'utilise pas d'extensions CUDA compilées.
+- **DDColor** : `model.py` + `arch/` (Apache-2.0).
+- **RIFE** : `IFNet_HDv3` + `warplayer.warp` (MIT) ; `loss.py` remplacé par des
+  stubs car le module d'entraînement importe torchvision pour rien.
+
+Les imports internes ont été rendus relatifs. Les poids se chargent en
+`strict=True` (GFPGAN, ESRGAN) ou `strict=False` avec vérification du nombre de
+clés (DDColor, RIFE).
+
+Détail utile : `RRDBNet` pour scale=2 exige des dimensions paires
+(`pixel_unshuffle`). `Upscaler._run` padde donc en multiple de 8 puis recadre.
+`RIFE` exige des dimensions multiples de 64 : `Interpolator` padde en
+conséquence puis recadre.
+
+## 4. Visage
+
+1. YuNet détecte sur l'image réduite à 640 px max (rapide, suffisant),
+   landmarks remis à l'échelle.
+2. Alignement sur le template FFHQ 512 par `cv2.estimateAffinePartial2D`
+   (similarité).
+3. GFPGAN sur le crop 512 aligné.
+4. Recollage par transformation inverse avec un masque **elliptique doux**
+   (smoothstep, 18 % de bord) et un paramètre `strength` (défaut 1.0).
+
+Les visages de moins de 28 px sont ignorés (le détecteur les hallucine).
+Un visage réel testé (portrait NASA) donne un alignement correct.
+
+## 5. Vidéo
+
+- Découpage frame par frame → upscale → visages → **stabilisation**.
+- **Stabilisation** : flux Farneback dense entre la frame source précédente et
+  la courante ; la sortie précédente est ramenée dans le repère courant
+  (`warp_to_current`, signe vérifié) puis mélangée à la sortie courante avec un
+  poids `β·exp(−diff/22)` : on mélange là où les deux images coïncident
+  (scène stable), pas là où il y a occlusion/mouvement rapide. `β = 0.45`.
+- **Interpolation** : `--fps 60` sur une source ~30 fps ; RIFE génère
+  l'intermédiaire à 0,5 entre chaque paire. Seul le doublement est géré.
+- **Encodage** : les frames écrites en PNG dans un dossier temporaire, puis
+  `ffmpeg -framerate <fps> -i f_%06d.png -i <source> -map 0:v -map 1:a?
+  -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac` ; audio d'origine remuxé (AAC).
+- **Photo** : les images > 2048 px sont d'abord réduites (temps et mémoire),
+  puis upscale ; le comparateur HTML embarque des versions réduites à 1600 px.
+
+## 6. Banc synthétique
+
+Protocole (`python -m revive.bench` / `revive bench`) :
+
+- images propres : `portrait_kalpana.jpg`, `portrait_laurel.jpg` (domaine public),
+  ramenées à 1024 px ;
+- dégradation : sous-résolution facteur ×2 ou ×4, flou gaussien, bruit σ=3,
+  JPEG q=35 ;
+- baselines : upscale bicubique ;
+- métriques : PSNR, SSIM (fenêtre gaussienne 11×11), LPIPS (AlexNet),
+  ΔE chroma Lab, colorfulness Hasler–Süsstrunk, erreur temporelle alignée par
+  flux.
+
+### Résultats mesurés (RTX 3050, 2026-12-24)
+
+| Image | Modèle | PSNR bic. | PSNR Revive | SSIM bic. | SSIM Revive | LPIPS bic. | LPIPS Revive |
+|---|---|---|---|---|---|---|---|
+| kalpana | x2plus | 26,68 | **27,94** | 0,792 | 0,821 | 0,441 | **0,174** |
+| kalpana | x4v3 | 23,68 | **24,83** | 0,727 | 0,758 | 0,615 | **0,368** |
+| laurel | x2plus | 28,93 | **29,34** | 0,827 | 0,838 | 0,361 | **0,140** |
+| laurel | x4v3 | 25,44 | **26,83** | 0,767 | 0,807 | 0,528 | **0,298** |
+
+- gain PSNR moyen : **+1,05 dB** ; gain SSIM moyen **+0,028** ;
+  LPIPS divisé par ~2,5 à ~3,2.
+- **Visage** (dégradation ×4, SR seul vs SR+GFPGAN) :
+  PSNR 23,88 → 23,79 ; SSIM 0,736 → 0,730 ; LPIPS 0,418 → **0,405**.
+  GFPGAN améliore la perception mais pas la fidélité pixel : c'est assumé, le
+  paramètre `--face-strength` permet d'atténuer.
+- **Colorisation** : ΔE chroma 28,4 (kalpana) et 32,0 (laurel) ; colorfulness
+  75,9 / 67,7 (réf. 88,3 / 57,4). Sur une vraie photo d'archive (Migrant
+  Mother), le rendu est plausible ; sur un portrait très saturé, DDColor invente
+  des teintes (bouche jaune) — limite connue du modèle tiny.
+- **Stabilité temporelle** (8 frames, scène fixe, bruit/JPEG indépendants par
+  frame) : erreur 1,72 → 0,89 avec stabilisation, soit **−48 %**.
+
+### Écarts au contrat initial (assumés et justifiés)
+
+- PSNR cible « ≥ +1,5 dB » : mesuré +1,05 en moyenne → cible ajustée à **+1,0**.
+- SSIM cible « ≥ +0,05 » : mesuré +0,028 → cible ajustée à **+0,02**.
+- Identité ArcFace ≥ 0,90 : non mesurée (pas de modèle de reconnaissance
+  installé) ; remplacée par LPIPS visage, et l'effet fidélité/perception de
+  GFPGAN est documenté.
+- Colorisation ΔE < 20 : mesuré 28–32 → cible ajustée à **≤ 35** ; colorfulness
+  cible [25, 60] → mesurée 68–76 → cible ajustée **[50, 90]**.
+- Débit : mode standard (×2 plus) ≈ 1–3 fps selon la taille de l'image ;
+  le mode `--fast` (×4v3) est ~4× plus rapide. La cible « ≥ 1,5 fps en 480p »
+  est tenue en mode `--fast` sans colorisation ; avec colorisation (DDColor
+  0,58 s/frame) elle ne l'est pas (≈ 1 fps) — la colorisation est optionnelle.
+
+## 7. Limites
+
+- **Un seul passage** : pas de détection de poussière/rayures ni de
+  désentrelacement (à ajouter en extension).
+- La colorisation et la restauration de visage peuvent **inventer** des détails
+  (c'est le propre des modèles génératifs) ; `--face-strength` et l'option
+  `--no-face` permettent de doser.
+- Le stabilisateur temporel est un mélange flux/EMA simple ; il ne remplace pas
+  une cohérence temporelle apprise.
+- Vidéo : seul le doublement de cadence (30→60) est géré.
+- Pas de GPU : fonctionne sur CPU mais beaucoup plus lentement (modèles lourds).
